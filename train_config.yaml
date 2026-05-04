@@ -1,0 +1,64 @@
+# ============================================================
+# BeerLLM LoRA 训练配置  v2
+# 模型: Qwen3-4B (fp16, 无量化，避开 bitsandbytes 兼容问题)
+# 环境: Windows + RTX 4080 SUPER 16GB + CUDA 13.1
+# 使用方法: llamafactory-cli train train_config.yaml
+# ============================================================
+
+### 模型配置
+model_name_or_path: D:/models/Qwen/Qwen3-4B
+trust_remote_code: true
+template: qwen
+
+### 训练方法
+stage: sft
+finetuning_type: lora
+lora_rank: 32                 # 4B 模型可以加大 LoRA rank
+lora_alpha: 64                # 缩放因子
+lora_target: all
+lora_dropout: 0.05
+# 不使用量化 —— bitsandbytes 在 Windows CUDA 13.1 上不兼容
+# quantization_bit 注释掉，走纯 fp16
+
+### 数据集
+dataset: beer_train
+eval_dataset: beer_val
+dataset_dir: D:/LLaMA-Factory/data/
+cutoff_len: 3072
+max_samples: 20000
+
+### 输出
+output_dir: D:/LLaMA-Factory/output/beerllm-v1
+logging_dir: D:/LLaMA-Factory/output/beerllm-v1/logs
+logging_steps: 10
+save_steps: 500
+save_total_limit: 3
+plot_loss: true
+
+### 训练超参数
+do_train: true
+num_train_epochs: 3.0
+per_device_train_batch_size: 4     # fp16 4B 模型，batch 可以回到 4
+per_device_eval_batch_size: 4
+gradient_accumulation_steps: 4     # 等效 batch = 4 × 4 = 16
+learning_rate: 2.0e-4
+lr_scheduler_type: cosine
+warmup_ratio: 0.05
+weight_decay: 0.01
+
+### 精度
+fp16: true
+bf16: false
+# 4B fp16 模型约 8GB + LoRA + 训练中间变量 ≈ 11-13GB，4080 16GB 安全
+
+### 评估
+do_eval: true
+eval_steps: 500
+eval_strategy: steps
+
+### 其他
+overwrite_output_dir: true
+overwrite_cache: true
+dataloader_num_workers: 0         # Windows 下必须为 0
+remove_unused_columns: false
+report_to: none

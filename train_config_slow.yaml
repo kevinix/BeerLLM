@@ -1,0 +1,68 @@
+# ============================================================
+# BeerLLM QLoRA 训练配置
+# 环境: Windows + RTX 4080 16GB + Qwen3-8B
+# 使用方法: llamafactory-cli train train_config.yaml
+# ============================================================
+
+### 模型配置
+model_name_or_path: D:/models/Qwen3-8B
+trust_remote_code: true
+template: qwen
+
+### 训练方法
+stage: sft                    # 监督微调
+finetuning_type: lora         # LoRA 低秩适配
+lora_rank: 16                 # LoRA 秩（越大模型容量越高，显存消耗越大）
+lora_alpha: 32                # LoRA 缩放因子（通常为 rank 的 2 倍）
+lora_target: all              # 在所有线性层添加 LoRA 适配器
+lora_dropout: 0.05            # LoRA dropout 防止过拟合
+
+### 量化配置（QLoRA 4-bit）
+quantization_bit: 4           # 4-bit 量化
+quantization_method: bitsandbytes
+double_quantization: true     # 双重量化，进一步减少显存
+quantization_type: nf4        # NF4 数据类型（推荐）
+
+### 数据集
+dataset: beer_train           # 训练集（需在 dataset_info.json 中注册）
+eval_dataset: beer_val        # 验证集
+dataset_dir: D:/LLaMA-Factory/data/
+preprocessing_num_workers: 4
+cutoff_len: 3072              # 近似保留 1024 输入 + 2048 输出的总长度预算
+max_samples: 20000            # 最多使用样本数（保护）
+
+### 输出
+output_dir: D:/LLaMA-Factory/output/beerllm-v1
+logging_dir: D:/LLaMA-Factory/output/beerllm-v1/logs
+logging_steps: 10             # 每 10 步打印日志
+save_steps: 500               # 每 500 步保存 checkpoint
+save_total_limit: 3           # 最多保留 3 个 checkpoint
+plot_loss: true               # 绘制 loss 曲线
+
+### 训练超参数
+do_train: true               # 显式开启训练
+num_train_epochs: 3.0         # 训练 3 轮
+per_device_train_batch_size: 2     # 按指南 OOM 处理减半 batch size
+per_device_eval_batch_size: 4
+gradient_accumulation_steps: 8     # 按指南提高梯度累积，保持等效 batch 大小
+learning_rate: 2.0e-4              # QLoRA 推荐学习率
+lr_scheduler_type: cosine          # 余弦退火调度
+warmup_ratio: 0.05                 # 5% 的步数用于 warmup
+weight_decay: 0.01                 # 权重衰减
+
+### 精度（RTX 4080 不支持 bf16，使用 fp16）
+fp16: true
+bf16: false
+# 注意: GTX 4080 不支持 bfloat16！必须用 fp16
+
+### 评估
+do_eval: true                # 训练中评估
+eval_steps: 500              # 每 500 步评估一次
+eval_strategy: steps
+
+### 其他
+overwrite_output_dir: true   # 覆盖已有输出
+overwrite_cache: true        # 重新处理数据缓存
+dataloader_num_workers: 0          # Windows 下避免 DataLoader 多进程触发额外显存与 spawn 问题
+remove_unused_columns: false # Qwen 需要保留所有列
+report_to: none              # 不上报 wandb/tensorboard（可选）

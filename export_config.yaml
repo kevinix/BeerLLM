@@ -1,0 +1,18 @@
+# BeerLLM 模型导出配置
+# 训练完成后，合并 LoRA 权重到基座模型
+# 使用: llamafactory-cli export export_config.yaml
+
+### 模型
+model_name_or_path: D:/models/Qwen/Qwen3-4B
+template: qwen
+trust_remote_code: true
+
+### 适配器
+adapter_name_or_path: D:/LLaMA-Factory/output/beerllm-v1/
+# 当前正式训练产物位于 beerllm-v1 根目录，可直接导出合并
+
+### 导出
+export_dir: D:/BeerLLM/models/beerllm-v1-merged
+export_size: 5            # 分片大小 GB
+export_device: cpu        # CPU 导出（显存不够时）
+export_legacy_format: false
